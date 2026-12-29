@@ -102,9 +102,9 @@
 <div class="gate" id="gate">
   <h2>Crazy Build — Staff Access</h2>
   <p>Enter the team PIN to open the staff panel.</p>
-  <input type="text" id="gatePin" maxlength="6" placeholder="••••" inputmode="numeric">
+  <input type="password" id="gatePin" maxlength="64" placeholder="••••••" autocomplete="off">
   <button class="btn" style="margin-top:0;" onclick="tryEnter()">Enter</button>
-  <p style="font-size:11px;color:var(--ink-soft);margin-top:14px;">This PIN is a basic front-door check, not full security — don't share this link publicly.</p>
+  <p style="font-size:11px;color:var(--ink-soft);margin-top:14px;">The PIN is checked on the server. Too many wrong tries locks the panel for 10 minutes.</p>
 </div>
 
 <div id="app">
@@ -124,6 +124,7 @@
     <div class="tab on" data-tab="ledger">Retailer Ledger</div>
     <div class="tab" data-tab="feed">Reports</div>
     <div class="tab" data-tab="tasks">Tasks</div>
+    <div class="tab" data-tab="leads">Customer Leads <span id="leadBadge" style="background:var(--red);color:#fff;border-radius:9px;padding:0 7px;font-size:11px;display:none;margin-left:4px;"></span></div>
   </div>
 
   <!-- ============ LEDGER ============ -->
@@ -156,6 +157,22 @@
         <div class="chip" data-m="Paint">Paint</div>
         <div class="chip" data-m="POP">POP</div>
         <div class="chip" data-m="Washroom fittings">Washroom fittings</div>
+        <div class="chip" data-m="Stone &amp; Gitti">Stone &amp; Gitti</div>
+        <div class="chip" data-m="Earthwork &amp; Fill">Earthwork &amp; Fill</div>
+        <div class="chip" data-m="Marble &amp; Granite">Marble &amp; Granite</div>
+        <div class="chip" data-m="Waterproofing">Waterproofing</div>
+        <div class="chip" data-m="Scaffolding &amp; Formwork">Scaffolding &amp; Formwork</div>
+        <div class="chip" data-m="Conduits">Conduits</div>
+        <div class="chip" data-m="Plumbing &amp; Drainage">Plumbing &amp; Drainage</div>
+        <div class="chip" data-m="Tiles">Tiles</div>
+        <div class="chip" data-m="Tile Accessories">Tile Accessories</div>
+        <div class="chip" data-m="Taps &amp; Showers">Taps &amp; Showers</div>
+        <div class="chip" data-m="Sanitaryware">Sanitaryware</div>
+        <div class="chip" data-m="Bathroom Hardware">Bathroom Hardware</div>
+        <div class="chip" data-m="Wires &amp; Cables">Wires &amp; Cables</div>
+        <div class="chip" data-m="Switches &amp; DBs">Switches &amp; DBs</div>
+        <div class="chip" data-m="Wood &amp; Metal Finishes">Wood &amp; Metal Finishes</div>
+        <div class="chip" data-m="Painting Tools">Painting Tools</div>
       </div>
       <div class="err" id="errMat">Select at least one material</div>
       <label>Area / address</label>
@@ -185,6 +202,16 @@
       <button class="btn" id="postBtn" style="width:auto;padding:9px 16px;margin-top:0;">Post</button>
     </div>
     <div class="feed" id="feedList"></div>
+  </div>
+
+  <!-- ============ LEADS ============ -->
+  <div class="panel" id="leadsPanel" style="display:none;">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px;flex-wrap:wrap;">
+      <div style="margin:0;color:var(--ink-soft);font-size:13px;">Every customer who saves an estimate in the builder lands here — call them first.</div>
+      <div style="display:flex;gap:8px;"><button class="mini" onclick="loadLeads()">Refresh</button><button class="mini" onclick="changePin()">Change staff PIN</button></div>
+    </div>
+    <div id="leadFilters" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;"></div>
+    <div id="leadList"><div class="loading">Loading leads…</div></div>
   </div>
 
   <!-- ============ TASKS ============ -->
@@ -231,34 +258,53 @@
    ============================================================ */
 const SUPABASE_URL = 'https://mppdihrrqllhnqubrgyu.supabase.co';
 const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im1wcGRpaHJycWxsaG5xdWJyZ3l1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODk4NDI4NzUsImV4cCI6MjEwNTQxODg3NX0.4-1RPVM2keh_Yl2Sal-EJL_iFMi6xwSzriXu5eNilrA';
-const STAFF_PIN = '1003'; // same as the main site's admin PIN — change here if you want a different one
+let STAFF_PIN = ''; // typed at the gate, checked on the server, kept only in memory
 
 const client = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
-async function kvList(prefix){
-  const { data, error } = await client.from('kv_store').select('key,value').like('key', prefix + '%');
+async function rpc(fn, args){
+  const { data, error } = await client.rpc(fn, args);
   if(error) throw error;
-  return data || [];
+  if(!data || !data.ok) throw new Error((data && data.error) || 'denied');
+  return data;
+}
+async function kvList(prefix){
+  return (await rpc('staff_list', { p_pin: STAFF_PIN, p_prefix: prefix })).data || [];
 }
 async function kvSet(key, value){
-  const { error } = await client.from('kv_store').upsert({ key, value, updated_at: new Date().toISOString() });
-  if(error) throw error;
+  await rpc('staff_set', { p_pin: STAFF_PIN, p_key: key, p_value: value });
 }
 async function kvDelete(key){
-  const { error } = await client.from('kv_store').delete().eq('key', key);
-  if(error) throw error;
+  await rpc('staff_delete', { p_pin: STAFF_PIN, p_key: key });
 }
 
 /* ---- gate ---- */
-function tryEnter(){
+async function tryEnter(){
   const val = document.getElementById('gatePin').value;
-  if(val === STAFF_PIN){
-    document.getElementById('gate').style.display = 'none';
-    document.getElementById('app').style.display = 'block';
-    init();
-  } else {
-    alert('Incorrect PIN.');
-  }
+  try{
+    const { data, error } = await client.rpc('staff_check', { p_pin: val });
+    if(error) throw error;
+    if(data && data.ok){
+      STAFF_PIN = val;
+      document.getElementById('gate').style.display = 'none';
+      document.getElementById('app').style.display = 'block';
+      init();
+    } else if(data && data.locked){
+      alert('Too many wrong tries. Please wait 10 minutes and try again.');
+    } else {
+      alert('Incorrect PIN.');
+    }
+  }catch(e){ alert('Could not check the PIN — check your connection.'); }
+}
+async function changePin(){
+  const n = prompt('Choose a new staff PIN (at least 6 characters):');
+  if(!n) return;
+  if(n.length < 6){ alert('Too short — use at least 6 characters.'); return; }
+  if(!confirm('Change the staff PIN? Everyone on the team will need the new one.')) return;
+  try{
+    await rpc('staff_change_pin', { p_old: STAFF_PIN, p_new: n });
+    STAFF_PIN = n; alert('PIN changed. Share the new PIN with your team.');
+  }catch(e){ alert('Could not change the PIN.'); }
 }
 document.getElementById('gatePin').addEventListener('keydown', e=>{ if(e.key==='Enter') tryEnter(); });
 
@@ -270,6 +316,7 @@ document.querySelectorAll('.tab').forEach(t=>{
     document.getElementById('ledgerPanel').style.display = t.dataset.tab==='ledger' ? 'block':'none';
     document.getElementById('feedPanel').style.display = t.dataset.tab==='feed' ? 'block':'none';
     document.getElementById('tasksPanel').style.display = t.dataset.tab==='tasks' ? 'block':'none';
+    document.getElementById('leadsPanel').style.display = t.dataset.tab==='leads' ? 'block':'none';
   };
 });
 
@@ -283,7 +330,7 @@ function timeAgo(ts){
 }
 
 /* ============ LEDGER ============ */
-const MATERIALS = ["Steel","Bricks","Cement","Sand","Paint","POP","Washroom fittings"];
+const MATERIALS = ["Steel","Bricks","Cement","Sand","Paint","POP","Washroom fittings","Stone & Gitti","Earthwork & Fill","Marble & Granite","Waterproofing","Scaffolding & Formwork","Conduits","Plumbing & Drainage","Tiles","Tile Accessories","Taps & Showers","Sanitaryware","Bathroom Hardware","Wires & Cables","Switches & DBs","Wood & Metal Finishes","Painting Tools"];
 let selectedMaterials = new Set();
 let entries = [];
 let activeCity = "All", activeMat = "All";
@@ -345,6 +392,7 @@ function renderList(){
     card.className = 'card';
     card.innerHTML = `
       ${e.verified ? '<div class="stamp">Verified</div>' : ''}
+      ${e.vip ? '<div class="stamp" style="top:44px;color:#c98f3a;border-color:#c98f3a;">VIP</div>' : ''}
       <div class="card-top"><div>
         <div class="name">${escapeHtml(e.name)}</div>
         <div class="city">${escapeHtml(e.city)}${e.area? ' · '+escapeHtml(e.area):''}</div>
@@ -354,12 +402,32 @@ function renderList(){
         ${e.phone ? '<div>Contact: '+escapeHtml(e.phone)+'</div>':''}
         ${e.rate ? '<div>Rates: '+escapeHtml(e.rate)+'</div>':''}
         ${e.notes ? '<div>Notes: '+escapeHtml(e.notes)+'</div>':''}
+        <div style="margin-top:6px;"><b>Retailer access code: ${escapeHtml(e.accessCode||'—')}</b> — give this + their phone number to the retailer so they can log into crazybuild.in/retailer and update their own rate.</div>
       </div>
       <div class="card-actions">
         <button class="mini verify" data-id="${e.id}">${e.verified ? 'Unverify' : 'Mark verified'}</button>
         <button class="mini del" data-id="${e.id}">Remove</button>
+        <button class="mini" data-id="${e.id}" data-act="recode">New access code</button>
+        <button class="mini" data-id="${e.id}" data-act="vip">${e.vip ? "Remove VIP 👑" : "Make VIP 👑"}</button>
       </div>`;
     box.appendChild(card);
+  });
+  box.querySelectorAll('[data-act="vip"]').forEach(btn=>{
+    btn.onclick = async ()=>{
+      const e = entries.find(x=>x.id===btn.dataset.id);
+      e.vip = !e.vip;
+      await kvSet('retailer:'+e.id, e);
+      renderList();
+    };
+  });
+  box.querySelectorAll('[data-act="recode"]').forEach(btn=>{
+    btn.onclick = async ()=>{
+      const id = btn.dataset.id;
+      const e = entries.find(x=>x.id===id);
+      e.accessCode = String(Math.floor(1000 + Math.random()*9000));
+      await kvSet('retailer:'+id, e);
+      renderList();
+    };
   });
   box.querySelectorAll('.mini.verify').forEach(btn=>{
     btn.onclick = async ()=>{
@@ -394,7 +462,8 @@ document.getElementById('submitBtn').addEventListener('click', async ()=>{
   if(selectedMaterials.size===0){ document.getElementById('errMat').classList.add('show'); ok=false; }
   if(!ok) return;
   const id = 'r'+Date.now()+Math.random().toString(36).slice(2,7);
-  const entry = { id, name, city, phone, area, rate, notes, materials:Array.from(selectedMaterials), verified:false, createdAt:Date.now() };
+  const accessCode = String(Math.floor(1000 + Math.random()*9000));
+  const entry = { id, name, city, phone, area, rate, notes, materials:Array.from(selectedMaterials), verified:false, createdAt:Date.now(), accessCode };
   const btn = document.getElementById('submitBtn');
   btn.disabled = true; btn.textContent = 'Saving…';
   try{
@@ -509,10 +578,61 @@ document.getElementById('taskBtn').onclick = async ()=>{
   }catch(e){ alert('Could not save — check your connection.'); }
 };
 
+/* ============ LEADS ============ */
+let leads = [], leadFilter = 'all';
+const LEAD_STATUS = { new:'New', called:'Called', visit:'Site visit', won:'Won', lost:'Lost' };
+async function loadLeads(){
+  try{
+    leads = (await rpc('staff_leads', { p_pin: STAFF_PIN })).data || [];
+  }catch(e){ leads = []; document.getElementById('leadList').innerHTML = '<div class="empty">Could not load leads — check your connection and that the SQL setup was run.</div>'; return; }
+  renderLeads();
+}
+function fmtINR(n){ n = Number(n); return n>0 ? '₹' + n.toLocaleString('en-IN') : '—'; }
+function renderLeads(){
+  const nNew = leads.filter(l=>l.status==='new').length;
+  const bd = document.getElementById('leadBadge'); bd.textContent = nNew; bd.style.display = nNew ? 'inline-block' : 'none';
+  const keys = ['all', ...Object.keys(LEAD_STATUS)];
+  document.getElementById('leadFilters').innerHTML = keys.map(k=>`<button class="mini ${leadFilter===k?'verify':''}" data-f="${k}">${k==='all'?'All ('+leads.length+')':LEAD_STATUS[k]+' ('+leads.filter(l=>l.status===k).length+')'}</button>`).join('');
+  document.querySelectorAll('#leadFilters [data-f]').forEach(b=>b.onclick=()=>{ leadFilter=b.dataset.f; renderLeads(); });
+  const rows = leads.filter(l=>leadFilter==='all' || l.status===leadFilter);
+  const box = document.getElementById('leadList');
+  if(!rows.length){ box.innerHTML = '<div class="empty">No leads here yet.</div>'; return; }
+  box.innerHTML = rows.map(l=>{
+    const d = l.data || {};
+    const items = Array.isArray(d.materials) ? d.materials.join(', ') : '';
+    const extra = Array.isArray(d.added) && d.added.length ? ' · Added: ' + d.added.join(', ') : '';
+    return `<div class="card" data-id="${l.id}">
+      <div class="card-top"><div><b style="font-size:16px;">${escapeHtml(l.name)}</b> <span class="cat">${escapeHtml(LEAD_STATUS[l.status]||l.status)}</span>
+        <div class="task-meta"><span>📞 ${escapeHtml(l.phone)}</span><span>${timeAgo(new Date(l.created_at).getTime())}</span>${l.city?`<span>📍 ${escapeHtml(l.city)}</span>`:''}</div></div>
+        <div style="text-align:right;"><b>${fmtINR(l.total)}</b><div class="task-meta" style="justify-content:flex-end;">${l.sqft?Number(l.sqft).toLocaleString('en-IN')+' sqft':''} ${l.tier?'· '+escapeHtml(l.tier):''}</div></div></div>
+      <div class="task-meta" style="margin-top:8px;">${escapeHtml(items)}${escapeHtml(extra)}${d.consult?' · Consult: '+escapeHtml(d.consult):''}</div>
+      <textarea class="lead-note" rows="2" placeholder="Notes (what they said, next step…)" style="margin-top:10px;">${escapeHtml(l.note||'')}</textarea>
+      <div class="card-actions">
+        <a class="mini verify" href="tel:${escapeHtml(l.phone)}" style="text-decoration:none;">Call</a>
+        <a class="mini verify" href="https://wa.me/91${escapeHtml(l.phone)}" target="_blank" rel="noopener" style="text-decoration:none;">WhatsApp</a>
+        ${Object.keys(LEAD_STATUS).map(k=>`<button class="mini" data-s="${k}" ${l.status===k?'disabled':''}>${LEAD_STATUS[k]}</button>`).join('')}
+        <button class="mini" data-s="__note">Save note</button>
+      </div></div>`;
+  }).join('');
+  box.querySelectorAll('.card').forEach(card=>{
+    const id = Number(card.dataset.id);
+    card.querySelectorAll('[data-s]').forEach(btn=>btn.onclick = async ()=>{
+      const l = leads.find(x=>x.id===id); if(!l) return;
+      const status = btn.dataset.s==='__note' ? l.status : btn.dataset.s;
+      const note = card.querySelector('.lead-note').value;
+      try{
+        await rpc('staff_lead_update', { p_pin: STAFF_PIN, p_id: id, p_status: status, p_note: note });
+        l.status = status; l.note = note; renderLeads();
+      }catch(e){ alert('Could not save — try again.'); }
+    });
+  });
+}
+
 function init(){
   loadEntries();
   loadPosts();
   loadTasks();
+  loadLeads();
 }
 </script>
 </body>
