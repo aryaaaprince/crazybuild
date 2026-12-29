@@ -3,10 +3,23 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#0b130f">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='10' fill='%230b130f'/%3E%3Cpath d='M24 7L43 21h-6L24 11 11 21H5z' fill='%23c98f3a'/%3E%3Crect x='10' y='25' width='12' height='8' rx='1.5' fill='%233fae94'/%3E%3Crect x='26' y='25' width='12' height='8' rx='1.5' fill='%231f6f5c'/%3E%3Crect x='10' y='36' width='28' height='8' rx='1.5' fill='%231f6f5c'/%3E%3C/svg%3E">
 <title>Crazy Build — Crazy Rates. Solid Homes.</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600;800;900&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+/* ONE PLACE TO SET YOUR REAL NUMBER — used by every Call / WhatsApp button on the site */
+const CONTACT_PHONE   = '+910000000000';   /* e.g. '+919812345678' */
+const CONTACT_DISPLAY = '+91 00000 00000'; /* e.g. '+91 98123 45678' */
+const CONTACT_REAL = CONTACT_PHONE.replace(/\D/g,'').slice(-10) !== '0000000000';
+function waLink(text){ return 'https://wa.me/' + (CONTACT_REAL ? CONTACT_PHONE.replace(/\D/g,'') : '') + '?text=' + encodeURIComponent(text); }
+document.addEventListener('DOMContentLoaded', ()=>{
+  document.querySelectorAll('a[href^="tel:"]').forEach(a=>a.setAttribute('href','tel:'+CONTACT_PHONE));
+  document.querySelectorAll('.contact-info .val').forEach(v=>{ if(v.textContent.trim()==='+91 00000 00000') v.textContent = CONTACT_DISPLAY; });
+});
+</script>
 <style>
   :root{
     --charcoal:#1f3d37;
@@ -1674,9 +1687,169 @@ font-family:'IBM Plex Sans',sans-serif;background:var(--bg);color:var(--ink);}
   .bld-more em{ display:block; font-style:normal; font-size:11.5px; color:#cfc9bd; margin:0 4px; line-height:1.4; }
   @media (max-width:1000px){ .bld-moregrid{ grid-template-columns:repeat(3,1fr); } }
   @media (max-width:640px){ .bld-moregrid{ grid-template-columns:repeat(2,1fr); } .bld-mid{ gap:8px; } .bld-run strong{ font-size:18px; } .bld-pill{ padding:7px 10px; font-size:10.5px; } }
+
+  /* =====================================================================
+     DARK THEME — grey-green + gold, with motion and depth
+     (admin calculator keeps its own light scope on purpose)
+     ===================================================================== */
+  :root{
+    --concrete:#0b130f; --ink:#efe9da; --ink-soft:#aab1a3; --line:rgba(255,255,255,0.13);
+    --steel:#c1a06a; --steel-light:#dcbe85; --brick:#3fae94; --brick-light:#63d0b6;
+    --card:rgba(22,35,29,0.80); --card-solid:#16231d; --card2:rgba(31,48,39,0.92);
+  }
+  html{ background:linear-gradient(160deg,#0b130f 0%,#101c17 52%,#0c1511 100%) fixed; }
+  body{ background:transparent; color:var(--ink); }
+
+  /* ---- animated background layers ---- */
+  .fx-bg{ position:fixed; inset:0; z-index:-1; overflow:hidden; pointer-events:none; }
+  .fx-aurora::before, .fx-aurora::after{ content:''; position:absolute; width:70vmax; height:70vmax; border-radius:50%; filter:blur(90px); }
+  .fx-aurora::before{ background:radial-gradient(circle, rgba(63,148,132,0.5), transparent 65%); left:-22vmax; top:-24vmax; animation:auroraA 30s ease-in-out infinite; }
+  .fx-aurora::after{ background:radial-gradient(circle, rgba(201,143,58,0.34), transparent 65%); right:-26vmax; bottom:-28vmax; animation:auroraB 36s ease-in-out infinite; }
+  @keyframes auroraA{ 0%,100%{ transform:translate(0,0) scale(1); } 50%{ transform:translate(14vmax,10vmax) scale(1.15); } }
+  @keyframes auroraB{ 0%,100%{ transform:translate(0,0) scale(1); } 50%{ transform:translate(-12vmax,-8vmax) scale(1.12); } }
+  .fx-grid{ position:absolute; inset:0; background-image:linear-gradient(rgba(224,184,118,0.05) 1px,transparent 1px),linear-gradient(90deg,rgba(224,184,118,0.05) 1px,transparent 1px); background-size:56px 56px; -webkit-mask-image:radial-gradient(ellipse at 50% 25%,#000 15%,transparent 78%); mask-image:radial-gradient(ellipse at 50% 25%,#000 15%,transparent 78%); }
+  #fxCanvas{ position:absolute; inset:0; width:100%; height:100%; }
+  .fx-spot{ position:absolute; inset:0; background:radial-gradient(520px circle at var(--mx,50%) var(--my,30%), rgba(224,184,118,0.10), transparent 62%); }
+  #scrollBar{ position:fixed; top:0; left:0; height:3px; width:0; z-index:300; background:linear-gradient(90deg,#3fae94,#e0b876,#c98f3a); box-shadow:0 0 12px rgba(224,184,118,0.7); }
+
+  /* ---- header ---- */
+  header{ background:rgba(9,16,12,0.78); backdrop-filter:blur(14px) saturate(1.3); border-bottom:1px solid rgba(224,184,118,0.2); }
+  .btn-primary, .nav-cta{ color:#062018; font-weight:700; }
+  .nav-cta:hover{ color:var(--brick-light); }
+
+  /* ---- hero ---- */
+  .hero{
+    background:
+      radial-gradient(ellipse 900px 560px at 8% -8%, rgba(201,143,58,0.16), transparent 60%),
+      radial-gradient(ellipse 780px 560px at 102% 105%, rgba(63,148,132,0.2), transparent 60%);
+  }
+  .blueprint-bg{ background-image:linear-gradient(rgba(224,184,118,0.07) 1px,transparent 1px),linear-gradient(90deg,rgba(224,184,118,0.07) 1px,transparent 1px); }
+  .light-field.on-light .glow-orb{ mix-blend-mode:screen; opacity:0.5; }
+  .light-field.on-light .scan-line{ opacity:0.5; }
+  .hero h1{ text-shadow:0 6px 40px rgba(0,0,0,0.5); }
+  .hero h1 em{
+    background:linear-gradient(100deg,#e0b876 0%,#c98f3a 30%,#f6e2b4 50%,#c98f3a 70%,#e0b876 100%); background-size:220% auto;
+    -webkit-background-clip:text; background-clip:text; color:transparent; animation:goldShimmer 6s linear infinite;
+  }
+  @keyframes goldShimmer{ to{ background-position:-220% center; } }
+  .btn-secondary{ color:var(--ink); border-color:rgba(255,255,255,0.3); }
+  .btn-secondary:hover{ color:var(--gold-soft); border-color:var(--gold); background:rgba(201,143,58,0.08); }
+  .btn-primary{ box-shadow:0 10px 30px -10px rgba(63,174,148,0.7), 0 0 0 1px rgba(255,255,255,0.08) inset; }
+  .house-stage svg{ filter:drop-shadow(0 0 22px rgba(224,184,118,0.35)); }
+  .blueline{ stroke:#e0b876; }
+  .fillshape.wall{ fill:#24382f; } .fillshape.door{ fill:#0b130f; }
+  .stage-label{ color:var(--gold-soft); }
+  .hero-stats div{ border-left-color:var(--gold); }
+
+  /* ---- logo emblem ---- */
+  .hero-emblem{ position:absolute; z-index:1; right:-4%; top:50%; width:min(62vw,640px); aspect-ratio:1/1; transform:translateY(-50%); pointer-events:none; opacity:0.16; animation:emblemFloat 10s ease-in-out infinite; }
+  .hero-emblem svg{ position:absolute; inset:18%; width:64%; height:64%; filter:drop-shadow(0 0 30px rgba(224,184,118,0.6)); }
+  .hero-emblem .ring{ position:absolute; inset:0; border-radius:50%; border:2px dashed rgba(224,184,118,0.7); animation:spin 60s linear infinite; }
+  .hero-emblem .ring.r2{ inset:9%; border:1px solid rgba(63,174,148,0.8); animation:spin 40s linear infinite reverse; }
+  @keyframes emblemFloat{ 0%,100%{ transform:translateY(-50%) rotate(-2deg); } 50%{ transform:translateY(-53%) rotate(3deg); } }
+  @keyframes spin{ to{ transform:rotate(360deg); } }
+  @media (max-width:960px){ .hero-emblem{ right:-30%; opacity:0.1; } }
+
+  /* ---- marquee ---- */
+  .marquee{ overflow:hidden; border-top:1px solid rgba(224,184,118,0.22); border-bottom:1px solid rgba(224,184,118,0.22); background:rgba(9,16,12,0.7); padding:15px 0; position:relative; z-index:2; }
+  .marquee-track{ display:flex; width:max-content; animation:marquee 60s linear infinite; }
+  .marquee:hover .marquee-track{ animation-play-state:paused; }
+  .marquee span{ font-family:'Big Shoulders Display'; font-weight:800; font-size:22px; letter-spacing:0.06em; text-transform:uppercase; color:var(--ink); white-space:nowrap; padding:0 6px; }
+  .marquee i{ font-style:normal; color:var(--gold); padding:0 22px; font-size:12px; align-self:center; }
+  @keyframes marquee{ to{ transform:translateX(-50%); } }
+
+  /* ---- sections that were cream ---- */
+  .path-chooser, .browse-section, .featured-strip, .assembly-section{ background:transparent; }
+  .path-grid{ background:var(--line); border-color:var(--line); }
+  .path-card:hover{ background:var(--card2); }
+  .cb-divider span{ background:var(--concrete); }
+  .jali-divider{ opacity:0.35; }
+
+  /* ---- cards: dark glass ---- */
+  .bd-note, .bd-sort button, .bx, .bx.tier-premium, .cb-card, .crumb .back, .feat-card, .mat-card, .path-card,
+  .pillar, .retailer-card, .retailer-card.sponsored, .seller, .seller-foot a, .seller-foot button,
+  .seller.sponsored, .team-card, .tier{ background-color:var(--card); }
+  .bx, .team-card, .feat-card, .source-card{ backdrop-filter:blur(6px); }
+  .pv-bar{ background:var(--card-solid); }
+  .bd-sort button.on{ background:var(--gold); border-color:var(--gold); color:#1f1408; }
+  .bx{ border-color:rgba(255,255,255,0.12); }
+  .bx:hover{ border-color:rgba(224,184,118,0.7); box-shadow:0 0 0 1px rgba(224,184,118,0.35), 0 30px 54px -24px rgba(0,0,0,0.85), 0 0 46px -14px rgba(201,143,58,0.4); }
+  .team-card:hover, .feat-card:hover, .retailer-card:hover{ border-color:rgba(224,184,118,0.6); box-shadow:0 0 36px -12px rgba(201,143,58,0.4); }
+  .bx .bx-from b, .cb-sub .sp, .seller-price .p, .feat-card .fp, .retailer-rates li span:last-child{ color:var(--brick-light); }
+  .bx-photo{ box-shadow:inset 0 -34px 30px -12px rgba(0,0,0,0.5), 0 8px 22px -8px rgba(0,0,0,0.7); }
+  .bx-thumb, .bx-thumbbg{ box-shadow:0 8px 20px -8px rgba(0,0,0,0.7); }
+  .tag-label{ color:var(--brick-light); } .tag-label::before{ background:var(--brick-light); }
+  .section-head p, .bx-sub, .pillar-copy{ color:var(--ink-soft); }
+  .source-card{ border-top-color:var(--gold); }
+  .source-num{ color:var(--gold); }
+  .team-icon svg *{ stroke:var(--gold-soft); }
+  .team-card:hover .team-icon svg *{ stroke:var(--brick-light); }
+  .crumb a{ color:var(--brick-light); }
+  .contact{ background:linear-gradient(180deg, rgba(9,16,12,0.2), rgba(8,14,11,0.96)); }
+
+  /* ---- 3D tilt + glare ---- */
+  .bx, .team-card, .feat-card, .path-card, .source-card{ transform-style:preserve-3d; will-change:transform; }
+  .bx::after, .team-card::after, .feat-card::after, .path-card::after{
+    content:''; position:absolute; inset:0; border-radius:inherit; pointer-events:none; opacity:0; transition:opacity .25s;
+    background:radial-gradient(260px circle at var(--gx,50%) var(--gy,0%), rgba(255,255,255,0.13), transparent 62%);
+  }
+  .bx:hover::after, .team-card:hover::after, .feat-card:hover::after, .path-card:hover::after{ opacity:1; }
+  .team-card, .feat-card, .path-card{ position:relative; }
+
+  #calcNavBtn{ color:var(--gold-soft); }
+  #calcNavBtn:hover{ background:rgba(201,143,58,0.18); color:#fff; border-color:var(--gold); }
+  .hero .wrap.hero-grid{ width:100%; }
+  .bx h4{ overflow-wrap:anywhere; }
+
+  .team-grid{ grid-template-columns:repeat(3,1fr); }
+  @media (max-width:900px){ .team-grid{ grid-template-columns:repeat(2,1fr); } }
+  @media (max-width:520px){ .team-grid{ grid-template-columns:1fr; } }
+  .pv-hero-img{ max-width:940px; margin:0 auto; display:block; border-radius:0 0 18px 18px; }
+
+  .bld-mat{ grid-template-columns:minmax(0,1fr) minmax(0,1.1fr); }
+  .bld-mat > *{ min-width:0; }
+  .bld-card{ min-width:0; }
+  .bld-opts{ max-width:100%; }
+  @media (max-width:860px){ .bld-mat{ grid-template-columns:minmax(0,1fr); } }
+
+  /* MOBILE HEADER FIX */
+  @media (max-width:640px){
+    .nav-inner{ padding:12px 16px; gap:8px; }
+    .nav-inner > a.nav-cta{ display:none; }
+    #calcNavBtn{ margin-right:0 !important; padding:9px 12px; font-size:10.5px; }
+    .logo{ font-size:19px; }
+    .logo-tag{ display:none; }
+    .logo-mark{ width:30px; height:30px; }
+  }
+
+/* MOBILE FOOTER FIX */
+@media (max-width:640px){
+  .bld-foot{ padding:10px 12px calc(10px + env(safe-area-inset-bottom,0px)); gap:8px; }
+  .bld-foot .bld-ghost{ font-size:0; padding:12px 15px; }
+  .bld-foot .bld-ghost::before{ content:'\2190'; font-size:16px; }
+  .bld-mid{ flex-direction:column; gap:3px; min-width:0; }
+  .bld-pill{ font-size:10px; padding:5px 10px; }
+  .bld-run strong{ font-size:18px; }
+  .bld-next{ padding:13px 18px; }
+}
+
+/* LEAD FORMS */
+.bld-leadrow{ display:grid; grid-template-columns:1fr 1fr auto; gap:10px; align-items:center; }
+.bld-lead input, .enq-box input, .enq-box textarea{ width:100%; min-width:0; box-sizing:border-box; background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.18); border-radius:9px; padding:13px 14px; color:var(--ink); font:inherit; font-size:15px; margin:0 0 10px; }
+.bld-leadrow input{ margin:0; }
+.bld-lead input:focus, .enq-box input:focus, .enq-box textarea:focus{ outline:none; border-color:var(--gold-soft); box-shadow:0 0 0 3px rgba(212,168,87,0.18); }
+.bld-leadmsg{ min-height:18px; margin-top:8px; font-size:13px; color:var(--ink-soft); }
+.bld-leadmsg.err{ color:#ff9a8a; }
+.enq-modal{ position:fixed; inset:0; z-index:2500; display:none; align-items:center; justify-content:center; padding:16px; background:rgba(3,8,6,0.72); backdrop-filter:blur(6px); }
+.enq-modal.show{ display:flex; }
+.enq-box{ position:relative; width:100%; max-width:420px; background:rgba(16,28,23,0.97); border:1px solid rgba(212,168,87,0.35); border-radius:16px; padding:26px 22px 22px; color:var(--ink); box-shadow:0 30px 80px -20px #000; }
+.enq-x{ position:absolute; top:10px; right:12px; background:none; border:none; color:var(--ink-soft); font-size:18px; cursor:pointer; }
+@media (max-width:640px){ .bld-leadrow{ grid-template-columns:1fr; } .bld-leadrow .bld-gold{ width:100%; } }
 </style>
 </head>
 <body data-mode="full">
+<div class="fx-bg" aria-hidden="true"><div class="fx-aurora"></div><div class="fx-grid"></div><canvas id="fxCanvas"></canvas><div class="fx-spot"></div></div>
+<div id="scrollBar" aria-hidden="true"></div>
 
 <header>
   <div class="nav-inner">
@@ -1723,7 +1896,7 @@ font-family:'IBM Plex Sans',sans-serif;background:var(--bg);color:var(--ink);}
       </ul>
     </nav>
     <button id="calcNavBtn" class="nav-cta" style="border:1px solid var(--gold);background:transparent;margin-right:10px;">Build Your Dream</button>
-    <button id="adminNavBtn" class="nav-cta" style="display:none;margin-right:10px;background:#444;border-color:#444;">Admin</button>
+    <button id="adminNavBtn" class="nav-cta" style="display:none;margin-right:10px;background:#444;border-color:#444;color:#fff;">Admin</button>
     <a href="#contact" class="nav-cta">Book Site Visit</a>
     <button class="burger" id="burgerBtn" aria-label="Open menu">☰</button>
   </div>
@@ -1755,6 +1928,15 @@ font-family:'IBM Plex Sans',sans-serif;background:var(--bg);color:var(--ink);}
     <div class="crosshair" style="top:70%;left:88%;animation-delay:1.6s;"></div>
     <div class="crosshair" style="top:85%;left:15%;animation-delay:2.4s;"></div>
   </div>
+  <div class="hero-emblem" aria-hidden="true">
+    <div class="ring r1"></div><div class="ring r2"></div>
+    <svg viewBox="0 0 48 48">
+      <defs><linearGradient id="emG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e0b876"/><stop offset="1" stop-color="#c98f3a"/></linearGradient></defs>
+      <path d="M24 5 L45 21 L38.5 21 L24 10 L9.5 21 L3 21 Z" fill="url(#emG)"/>
+      <rect x="9" y="25" width="13" height="8" rx="1.5" fill="#3fae94"/><rect x="26" y="25" width="13" height="8" rx="1.5" fill="#1f6f5c"/>
+      <rect x="9" y="36" width="30" height="8" rx="1.5" fill="#1f6f5c"/><rect x="20.5" y="36" width="7" height="8" rx="1" fill="#0b130f"/>
+    </svg>
+  </div>
   <div class="wrap hero-grid" style="position:relative;z-index:2;">
     <div>
       <span class="tag-label mono">Be Crazy About Your Dreams — We're Just Crazy Enough To Build Them</span>
@@ -1765,9 +1947,9 @@ font-family:'IBM Plex Sans',sans-serif;background:var(--bg);color:var(--ink);}
         <a href="#browse" class="btn-secondary">View Material Catalog</a>
       </div>
       <div class="hero-stats">
-        <div><strong>4+1</strong><span>Primary Steel Brands</span></div>
-        <div><strong>3</strong><span>Quarry Sourced Regions</span></div>
-        <div><strong>2</strong><span>Budget Classes, Same Testing</span></div>
+        <div><strong data-count="10">10</strong><span>Material sections</span></div>
+        <div><strong data-count="84" id="statItems">84</strong><span>Items listed</span></div>
+        <div><strong data-count="2">2</strong><span>Build classes, same testing</span></div>
       </div>
     </div>
     <div class="house-stage tilt-parent" aria-hidden="true">
@@ -1801,6 +1983,8 @@ font-family:'IBM Plex Sans',sans-serif;background:var(--bg);color:var(--ink);}
     </div>
   </div>
 </section>
+
+<div class="marquee" aria-hidden="true"><div class="marquee-track"><span>Sand &amp; Aggregates</span><i>◆</i><span>Cement &amp; Construction Material</span><i>◆</i><span>Bricks &amp; Blocks</span><i>◆</i><span>Waterproofing &amp; Chemicals</span><i>◆</i><span>Scaffolding &amp; Shuttering</span><i>◆</i><span>Pipes, Plumbing &amp; Conduits</span><i>◆</i><span>Tiles &amp; Flooring</span><i>◆</i><span>Bathroom &amp; Sanitaryware</span><i>◆</i><span>Electrical &amp; Lighting</span><i>◆</i><span>Paints &amp; Finishing</span><i>◆</i><span>Sand &amp; Aggregates</span><i>◆</i><span>Cement &amp; Construction Material</span><i>◆</i><span>Bricks &amp; Blocks</span><i>◆</i><span>Waterproofing &amp; Chemicals</span><i>◆</i><span>Scaffolding &amp; Shuttering</span><i>◆</i><span>Pipes, Plumbing &amp; Conduits</span><i>◆</i><span>Tiles &amp; Flooring</span><i>◆</i><span>Bathroom &amp; Sanitaryware</span><i>◆</i><span>Electrical &amp; Lighting</span><i>◆</i><span>Paints &amp; Finishing</span><i>◆</i></div></div>
 
 <!-- ================= HOW IT WORKS (animated journey, replaces the old idle screensaver) ================= -->
 <section class="journey" id="journey">
@@ -2206,7 +2390,7 @@ font-family:'IBM Plex Sans',sans-serif;background:var(--bg);color:var(--ink);}
         <p class="lead">One call gets you a site visit, a budget conversation, and a straight answer on what your dream home will actually cost — in premium or budget class.</p>
         <div class="contact-actions">
           <a href="tel:+910000000000" class="btn-primary">Call Now →</a>
-          <a href="#" class="btn-secondary">Send Enquiry</a>
+          <a href="#contact" class="btn-secondary" onclick="openEnquiry();return false;">Send Enquiry</a>
         </div>
       </div>
       <div class="contact-info reveal">
@@ -3471,16 +3655,14 @@ const DEFAULT_PROJECTS = [
 let RATES = null;
 let PROJECTS = null;
 let CONCEPT_PICKS = null;
-const DEV_PIN = '1003';
+let DEV_PIN_VALUE = '';
 let devAuthed = false;
 let currentMode = 'buyer';
 
 /* Developer tab is hidden from normal visitors — only appears if the page
-   is opened with ?admin=1 in the URL. This is NOT real security (the PIN
-   check below is client-side and visible in page source) — it only stops
-   casual visitors from noticing an admin panel exists. Real access control
-   requires proper login (Supabase Auth), which should replace this before
-   real money or sensitive data depends on it. */
+   is opened with ?admin=1 in the URL. The PIN is now checked on the server
+   (Supabase function) and every save needs it, so the buttons are only a
+   convenience — the data is protected even if someone finds the panel. */
 if(new URLSearchParams(window.location.search).get('admin') === '1'){
   document.getElementById('btnDev').style.display = '';
   const adminBtn = document.getElementById('adminNavBtn');
@@ -3517,8 +3699,9 @@ async function kvGet(key){
 }
 async function kvSet(key, value){
   const client = getClient();
-  const { error } = await client.from('kv_store').upsert({ key, value, updated_at: new Date().toISOString() });
+  const { data, error } = await client.rpc('staff_set', { p_pin: DEV_PIN_VALUE, p_key: key, p_value: value });
   if(error) throw error;
+  if(!data || !data.ok) throw new Error('not allowed');
   return true;
 }
 
@@ -3527,19 +3710,19 @@ async function loadState(){
     RATES = await kvGet('pb-rates');
   }catch(e){
     RATES = JSON.parse(JSON.stringify(DEFAULT_RATES));
-    try{ await safeSet('pb-rates', RATES); }catch(e2){ /* Supabase not configured yet — running on local defaults only */ }
+    /* defaults stay local until staff saves from the admin panel */
   }
   try{
     PROJECTS = await kvGet('pb-projects');
   }catch(e){
     PROJECTS = JSON.parse(JSON.stringify(DEFAULT_PROJECTS));
-    try{ await safeSet('pb-projects', PROJECTS); }catch(e2){ /* Supabase not configured yet — running on local defaults only */ }
+    /* defaults stay local until staff saves from the admin panel */
   }
   try{
     CONCEPT_PICKS = await kvGet('pb-concept-picks');
   }catch(e){
     CONCEPT_PICKS = autoPickCheapestFallback();
-    try{ await safeSet('pb-concept-picks', CONCEPT_PICKS); }catch(e2){ /* Supabase not configured yet — running on local defaults only */ }
+    /* defaults stay local until staff saves from the admin panel */
   }
   if(SUPABASE_URL.includes('YOUR_') || SUPABASE_ANON_KEY.includes('YOUR_')){
     toast('⚠ Supabase not connected yet — changes won\'t be saved. Add your project URL and key in the code.');
@@ -3655,12 +3838,12 @@ async function loadLiveListings(){
   try{
     const c = getClient();
     const [rs, ls] = await Promise.all([
-      c.from('kv_store').select('key,value').like('key','retailer:%'),
+      c.rpc('public_shops'),
       c.from('kv_store').select('key,value').like('key','listing:%')
     ]);
     if(rs.error || ls.error) throw (rs.error || ls.error);
     const shops = {};
-    (rs.data||[]).forEach(r=>{ if(r.value && r.value.id) shops[r.value.id] = r.value; });
+    (Array.isArray(rs.data) ? rs.data : []).forEach(v=>{ if(v && v.id) shops[v.id] = v; });
     // drop rows from a previous refresh
     Object.keys(SELLERS).forEach(k=>{ SELLERS[k] = SELLERS[k].filter(s=>!s.live); });
     let n = 0;
@@ -4147,10 +4330,15 @@ function renderDev(){
     </div>`;
 }
 
-function tryDevLogin(){
+async function tryDevLogin(){
   const val = document.getElementById('pinInput').value;
-  if(val === DEV_PIN){ devAuthed = true; renderDev(); toast('Welcome back — panel unlocked.'); }
-  else toast('Incorrect PIN — try again.');
+  try{
+    const { data, error } = await getClient().rpc('staff_check', { p_pin: val });
+    if(error) throw error;
+    if(data && data.ok){ DEV_PIN_VALUE = val; devAuthed = true; renderDev(); toast('Welcome back — panel unlocked.'); }
+    else if(data && data.locked) toast('Too many wrong tries — wait 10 minutes.');
+    else toast('Incorrect PIN — try again.');
+  }catch(e){ toast('Could not check the PIN — check your connection.'); }
 }
 
 function materialTableRows(list, cat){
@@ -4713,6 +4901,63 @@ function bldAddedList(){
     return `<div class="bld-sumrow"><span>${n}</span><span class="v">${low ? 'from ' + bldFmt(low.price) + '/' + low.unit : 'Price on request'}</span></div>`;
   }).join('')}<p class="bld-sub" style="margin:10px 0 0;font-size:12.5px;">These are not in the total above — price depends on the seller and how much you need.</p></div>`;
 }
+
+/* ============================================================
+   CUSTOMER LEADS — saved to Supabase through submit_lead(); staff see them in /staff/
+   ============================================================ */
+async function sendLead(name, phone, data){
+  const { data:res, error } = await getClient().rpc('submit_lead', { p_name:name, p_phone:phone, p_data:data });
+  if(error) throw error;
+  return res || {};
+}
+function leadErr(r){
+  return r.error==='phone' ? 'Please enter a valid 10-digit mobile number.' :
+         r.error==='name' ? 'Please enter your name.' :
+         r.error==='too_many' ? 'Too many requests — please call us directly.' : 'Could not save — please try again or call us.';
+}
+async function bldSaveLead(){
+  const name = document.getElementById('bldLeadName').value.trim();
+  const phone = document.getElementById('bldLeadPhone').value.trim();
+  const msg = document.getElementById('bldLeadMsg'), btn = document.getElementById('bldLeadBtn');
+  msg.className = 'bld-leadmsg';
+  const digits = phone.replace(/\D/g,'').slice(-10);
+  if(name.length < 2){ msg.textContent = 'Please enter your name.'; msg.classList.add('err'); return; }
+  if(!/^[6-9]\d{9}$/.test(digits)){ msg.textContent = 'Please enter a valid 10-digit mobile number.'; msg.classList.add('err'); return; }
+  const e = bldEstimate();
+  const style = (RATES.architecture[BLD.tier].styles || []).find(x=>x.id===BLD.style);
+  const data = {
+    source:'builder', sqft:BLD.sqft, tier:BLD.tier==='premium'?'Premium':'Budget', city:BLD.city||'', total:Math.round(e.total),
+    consult:{ call:'Phone call', video:'Video call', siteVisit:'Site visit' }[BLD.consult], style: style ? style.name : '',
+    materials: BLD_MATS.map(c=>BLD_CAT[c].label+': '+e.mats[c].item.name), added: buildCart.slice(0,40)
+  };
+  btn.disabled = true; btn.textContent = 'Saving…';
+  try{
+    const r = await sendLead(name, digits, data);
+    if(!r.ok){ msg.textContent = leadErr(r); msg.classList.add('err'); btn.disabled = false; btn.textContent = 'Save & call me'; return; }
+    try{ localStorage.setItem('cb-name', name); localStorage.setItem('cb-phone', digits); }catch(_){}
+    document.getElementById('bldLead').innerHTML = '<span class="bld-label" style="margin-top:0;">✓ Saved — thank you, '+name.replace(/[<>&"]/g,'')+'!</span><p class="bld-sub" style="margin:8px 0 0;">Our team will call you on '+digits+' soon to confirm your plan and book the visit.</p>';
+  }catch(err){ msg.textContent = leadErr({}); msg.classList.add('err'); btn.disabled = false; btn.textContent = 'Save & call me'; }
+}
+function openEnquiry(){ document.getElementById('enqModal').classList.add('show'); setTimeout(()=>document.getElementById('enqName').focus(),50); }
+function closeEnquiry(){ document.getElementById('enqModal').classList.remove('show'); }
+async function sendEnquiry(){
+  const name = document.getElementById('enqName').value.trim();
+  const digits = document.getElementById('enqPhone').value.replace(/\D/g,'').slice(-10);
+  const note = document.getElementById('enqNote').value.trim().slice(0,500);
+  const msg = document.getElementById('enqMsg'), btn = document.getElementById('enqBtn');
+  msg.className = 'bld-leadmsg';
+  if(name.length < 2){ msg.textContent = 'Please enter your name.'; msg.classList.add('err'); return; }
+  if(!/^[6-9]\d{9}$/.test(digits)){ msg.textContent = 'Please enter a valid 10-digit mobile number.'; msg.classList.add('err'); return; }
+  btn.disabled = true; btn.textContent = 'Sending…';
+  try{
+    const r = await sendLead(name, digits, { source:'enquiry', note });
+    if(!r.ok){ msg.textContent = leadErr(r); msg.classList.add('err'); btn.disabled = false; btn.textContent = 'Send Enquiry'; return; }
+    try{ localStorage.setItem('cb-name', name); localStorage.setItem('cb-phone', digits); }catch(_){}
+    document.getElementById('enqBody').innerHTML = '<h3 style="margin:0 0 8px;">✓ Enquiry sent</h3><p style="color:var(--ink-soft);margin:0 0 16px;">Thank you! Our team will call you soon.</p><button class="bld-gold" onclick="closeEnquiry()">Close</button>';
+  }catch(err){ msg.textContent = leadErr({}); msg.classList.add('err'); btn.disabled = false; btn.textContent = 'Send Enquiry'; }
+}
+document.addEventListener('keydown', ev=>{ if(ev.key==='Escape') closeEnquiry(); });
+
 function bldSummary(){
   const e = bldEstimate();
   const consultName = { call:'Phone call', video:'Video call', siteVisit:'Site visit' }[BLD.consult];
@@ -4741,9 +4986,19 @@ function bldSummary(){
       <div class="bld-glass"><span class="bld-label" style="margin-top:0;">What we'd use</span>${minis}</div>
     </div>
     ${bldAddedList()}
+    <div class="bld-glass bld-lead" id="bldLead" style="margin-top:18px;">
+      <span class="bld-label" style="margin-top:0;">Save this estimate · get a call back</span>
+      <p class="bld-sub" style="margin:6px 0 12px;font-size:13px;">Leave your number and our team will call you to confirm the plan — no spam.</p>
+      <div class="bld-leadrow">
+        <input id="bldLeadName" type="text" placeholder="Your name" autocomplete="name" maxlength="80" value="${(()=>{try{return (localStorage.getItem('cb-name')||'').replace(/"/g,'')}catch(e){return ''}})()}">
+        <input id="bldLeadPhone" type="tel" inputmode="numeric" placeholder="10-digit mobile number" autocomplete="tel" maxlength="14" value="${(()=>{try{return (localStorage.getItem('cb-phone')||'').replace(/"/g,'')}catch(e){return ''}})()}">
+        <button class="bld-gold" id="bldLeadBtn" onclick="bldSaveLead()">Save &amp; call me</button>
+      </div>
+      <div class="bld-leadmsg" id="bldLeadMsg"></div>
+    </div>
     <div class="bld-actions">
-      <a class="bld-gold" href="tel:+910000000000">Call To Book Your Visit</a>
-      <a class="bld-ghost" href="https://wa.me/?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">Share on WhatsApp</a>
+      <a class="bld-gold" href="tel:${CONTACT_PHONE}">Call To Book Your Visit</a>
+      <a class="bld-ghost" href="${waLink(msg)}" target="_blank" rel="noopener">${CONTACT_REAL ? 'WhatsApp Us' : 'Share on WhatsApp'}</a>
       <button class="bld-ghost" onclick="openDreamBuilder()">Start Over</button>
       <button class="bld-ghost" onclick="bldClose(); document.getElementById('browse').scrollIntoView({behavior:'smooth'})">Browse Every Seller</button>
     </div>
@@ -4800,5 +5055,101 @@ document.getElementById('calcCloseBtn').addEventListener('click', closeCalculato
 document.addEventListener('keydown', (e)=>{ if(e.key==='Escape') closeCalculator(); });
 
 </script>
+<script>
+/* ===== Visual effects: particles, spotlight, scroll bar, 3D tilt, count-up ===== */
+(function(){
+  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var fine = window.matchMedia && window.matchMedia('(pointer:fine)').matches;
+
+  // live numbers in the hero
+  try{
+    if(typeof CATALOG !== 'undefined'){
+      var total = CATALOG.reduce(function(n,c){ return n + c.tiers.reduce(function(m,t){ return m + t.varieties.length; },0); },0);
+      var el = document.getElementById('statItems'); if(el){ el.setAttribute('data-count', total); el.textContent = total; }
+      var secs = document.querySelector('[data-count="10"]'); if(secs){ secs.setAttribute('data-count', CATALOG.length); secs.textContent = CATALOG.length; }
+    }
+  }catch(e){}
+
+  // scroll progress bar
+  var bar = document.getElementById('scrollBar');
+  function onScroll(){
+    var h = document.documentElement.scrollHeight - window.innerHeight;
+    if(bar) bar.style.width = (h > 0 ? Math.min(100, window.scrollY / h * 100) : 0) + '%';
+  }
+  window.addEventListener('scroll', onScroll, { passive:true }); onScroll();
+
+  // spotlight follows the pointer
+  if(fine && !reduce){
+    var root = document.documentElement, raf = 0, px = 0, py = 0;
+    window.addEventListener('pointermove', function(e){
+      px = e.clientX; py = e.clientY;
+      if(!raf) raf = requestAnimationFrame(function(){ raf = 0; root.style.setProperty('--mx', px + 'px'); root.style.setProperty('--my', py + 'px'); });
+    }, { passive:true });
+  }
+
+  // 3D tilt + glare on cards
+  if(fine && !reduce){
+    var SEL = '.bx, .team-card, .feat-card, .path-card';
+    document.addEventListener('pointermove', function(e){
+      var t = e.target.closest && e.target.closest(SEL); if(!t) return;
+      var r = t.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
+      t.style.transform = 'perspective(900px) rotateX(' + ((0.5 - y) * 7).toFixed(2) + 'deg) rotateY(' + ((x - 0.5) * 9).toFixed(2) + 'deg) translateZ(6px)';
+      t.style.setProperty('--gx', (x * 100) + '%'); t.style.setProperty('--gy', (y * 100) + '%');
+    }, { passive:true });
+    document.addEventListener('pointerout', function(e){
+      var t = e.target.closest && e.target.closest(SEL); if(!t) return;
+      if(!e.relatedTarget || !t.contains(e.relatedTarget)) t.style.transform = '';
+    }, { passive:true });
+  }
+
+  // count-up numbers
+  function countUp(el){
+    var to = parseInt(el.getAttribute('data-count'), 10); if(!to) return;
+    if(reduce){ el.textContent = to; return; }
+    var t0 = null, dur = 1400;
+    function step(ts){ if(!t0) t0 = ts; var p = Math.min(1, (ts - t0) / dur); el.textContent = Math.round(to * (1 - Math.pow(1 - p, 3))); if(p < 1) requestAnimationFrame(step); }
+    el.textContent = '0'; requestAnimationFrame(step);
+  }
+  var counters = document.querySelectorAll('[data-count]');
+  if('IntersectionObserver' in window){
+    var io = new IntersectionObserver(function(es){ es.forEach(function(e){ if(e.isIntersecting){ countUp(e.target); io.unobserve(e.target); } }); }, { threshold:0.4 });
+    counters.forEach(function(c){ io.observe(c); });
+  }
+
+  // floating gold + teal dust
+  var cv = document.getElementById('fxCanvas'); if(!cv || reduce) return;
+  var ctx = cv.getContext('2d'), W = 0, H = 0, dpr = Math.min(window.devicePixelRatio || 1, 1.5), P = [];
+  function size(){ W = window.innerWidth; H = window.innerHeight; cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr,0,0,dpr,0,0); }
+  function make(){ return { x:Math.random()*W, y:Math.random()*H, r:Math.random()*1.9+0.5, vy:-(Math.random()*0.35+0.08), vx:(Math.random()-0.5)*0.18, a:Math.random()*0.6+0.15, tw:Math.random()*Math.PI*2, c:Math.random()<0.7 ? '224,184,118' : '99,208,182' }; }
+  size(); var N = W < 700 ? 26 : 56; for(var k=0;k<N;k++) P.push(make());
+  window.addEventListener('resize', size);
+  var running = true; document.addEventListener('visibilitychange', function(){ running = !document.hidden; if(running) loop(); });
+  function loop(){
+    if(!running) return;
+    ctx.clearRect(0,0,W,H);
+    for(var i=0;i<P.length;i++){
+      var p = P[i]; p.y += p.vy; p.x += p.vx; p.tw += 0.03;
+      if(p.y < -6){ p.y = H + 6; p.x = Math.random()*W; }
+      if(p.x < -6) p.x = W + 6; if(p.x > W + 6) p.x = -6;
+      var a = p.a * (0.6 + 0.4 * Math.sin(p.tw));
+      ctx.beginPath(); ctx.fillStyle = 'rgba(' + p.c + ',' + a.toFixed(3) + ')'; ctx.arc(p.x, p.y, p.r, 0, 6.2832); ctx.fill();
+    }
+    requestAnimationFrame(loop);
+  }
+  loop();
+})();
+</script>
+<div class="enq-modal" id="enqModal" onclick="if(event.target===this)closeEnquiry()">
+  <div class="enq-box" id="enqBody" role="dialog" aria-modal="true" aria-label="Send enquiry">
+    <button class="enq-x" onclick="closeEnquiry()" aria-label="Close">✕</button>
+    <h3 style="margin:0 0 4px;">Send an enquiry</h3>
+    <p style="color:var(--ink-soft);margin:0 0 14px;font-size:14px;">Tell us how to reach you — we'll call back.</p>
+    <input id="enqName" type="text" placeholder="Your name" maxlength="80" autocomplete="name" value="">
+    <input id="enqPhone" type="tel" inputmode="numeric" placeholder="10-digit mobile number" maxlength="14" autocomplete="tel">
+    <textarea id="enqNote" rows="3" placeholder="What are you planning? (optional)" maxlength="500"></textarea>
+    <button class="bld-gold" id="enqBtn" onclick="sendEnquiry()" style="width:100%;margin-top:6px;">Send Enquiry</button>
+    <div class="bld-leadmsg" id="enqMsg"></div>
+  </div>
+</div>
 </body>
 </html>
