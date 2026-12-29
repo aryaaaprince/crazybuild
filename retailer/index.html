@@ -137,6 +137,27 @@
   }
   .toast.show{transform:translateY(0);opacity:1;}
   .logout{display:block;text-align:center;margin-top:22px;font-size:12.5px;color:var(--ink-soft);cursor:pointer;text-decoration:underline;}
+
+  select, input[type=number]{
+    width:100%;padding:13px 14px;border:1.5px solid var(--line);border-radius:9px;font-size:15px;background:#fff;color:var(--ink);font-family:inherit;
+  }
+  select:focus, input[type=number]:focus{outline:2px solid var(--brick);outline-offset:1px;border-color:var(--brick);}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+  .note{font-size:12.5px;color:var(--ink-soft);line-height:1.5;margin:0 0 4px;padding:10px 12px;border-radius:9px;background:rgba(201,143,58,0.12);}
+  .note.ok{background:rgba(63,148,132,0.14);}
+  .photo-drop{display:flex;align-items:center;gap:14px;margin-top:6px;}
+  .photo-drop img{width:84px;height:84px;object-fit:cover;border-radius:10px;border:1px solid var(--line);display:none;background:#fff;}
+  .photo-drop input{font-size:13px;}
+  .btn.ghost{background:transparent;color:var(--ink-soft);border:1.5px solid var(--line);box-shadow:none;margin-top:10px;}
+  .lst{display:flex;gap:12px;align-items:center;padding:12px 0;border-top:1px solid var(--line);}
+  .lst:first-child{border-top:none;}
+  .lst img, .lst .ph{width:56px;height:56px;border-radius:9px;object-fit:cover;flex:none;background:#efe6d2;}
+  .lst b{display:block;font-size:14.5px;}
+  .lst span{font-size:12px;color:var(--ink-soft);}
+  .lst .acts{margin-left:auto;display:flex;gap:6px;}
+  .lst button{border:1.5px solid var(--line);background:#fff;border-radius:7px;padding:6px 10px;font-size:12px;font-weight:700;cursor:pointer;}
+  .lst button.del{color:var(--red);border-color:var(--red);}
+  h3.sect{font-size:17px;margin:0 0 4px;font-weight:800;}
 </style>
 </head>
 <body>
@@ -230,6 +251,43 @@
         <div class="hint">This is exactly what customers see on the site. Update it whenever your price changes.</div>
       </div>
       <button class="btn" id="saveBtn">Save my rate</button>
+    </div>
+
+    <div class="card">
+      <h3 class="sect" id="formTitle">Sell an item</h3>
+      <p class="hint" style="margin:0 0 12px;">Pick an item from the catalog, set your price and add a photo of your own stock — buyers see it next to your name.</p>
+      <div class="note" id="verifyNote"></div>
+      <div class="field">
+        <label>Item</label>
+        <select id="itemSel"></select>
+      </div>
+      <div class="row2">
+        <div class="field"><label>Your price (₹)</label><input type="number" id="priceInp" min="0" step="0.5" placeholder="e.g. 68"></div>
+        <div class="field"><label>Per</label>
+          <select id="unitSel">
+            <option>kg</option><option>ton</option><option>cft</option><option>sqft</option><option>bag</option>
+            <option>unit</option><option>piece</option><option>meter</option><option>litre</option><option>set</option>
+          </select>
+        </div>
+      </div>
+      <div class="row2">
+        <div class="field"><label>Stock</label>
+          <select id="stockSel"><option value="in">In stock</option><option value="low">Low stock</option></select>
+        </div>
+        <div class="field"><label>Delivery</label><input type="text" id="delivInp" placeholder="e.g. Same day"></div>
+      </div>
+      <div class="field">
+        <label>Photo of your stock</label>
+        <div class="photo-drop"><img id="photoPrev" alt=""><input type="file" id="photoInp" accept="image/*"></div>
+        <div class="hint">One clear photo works best. It is resized automatically.</div>
+      </div>
+      <button class="btn" id="publishBtn">Publish listing</button>
+      <button class="btn ghost" id="cancelEdit" style="display:none;">Cancel edit</button>
+    </div>
+
+    <div class="card">
+      <h3 class="sect">My listings</h3>
+      <div id="myList"><div class="hint">Nothing listed yet.</div></div>
       <span class="logout" id="logoutBtn">Log out</span>
     </div>
   </div>
@@ -254,11 +312,18 @@ function toast(msg){
 function escapeHtml(s){ return (s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function normPhone(p){ return (p||'').replace(/\D/g,'').slice(-10); }
 
-async function findRetailer(phone, code){
-  const { data, error } = await client.from('kv_store').select('key,value').like('key','retailer:%');
+let creds = null; // phone + code kept in memory only while this tab is open
+async function rpc(fn, args){
+  const { data, error } = await client.rpc(fn, args);
   if(error) throw error;
-  const match = (data||[]).find(r => normPhone(r.value.phone)===phone && String(r.value.accessCode)===code);
-  return match ? match.value : null;
+  return data || {};
+}
+async function findRetailer(phone, code){
+  const res = await rpc('retailer_login', { p_phone: phone, p_code: code });
+  if(res.locked){ const e = new Error('locked'); e.locked = true; throw e; }
+  if(!res.ok) return null;
+  creds = { phone, code };
+  return res.retailer;
 }
 
 document.getElementById('loginBtn').onclick = async ()=>{
@@ -283,7 +348,7 @@ document.getElementById('loginBtn').onclick = async ()=>{
       showApp();
     }
   }catch(e){
-    errBox.textContent = 'Could not check right now — check your connection and try again.';
+    errBox.textContent = e.locked ? 'Too many wrong tries. Please wait 15 minutes and try again.' : 'Could not check right now — check your connection and try again.';
     errBox.classList.add('show');
   }
   btn.disabled = false; btn.textContent = 'Log in';
@@ -296,6 +361,11 @@ function showApp(){
   document.getElementById('shMeta').textContent = currentRetailer.city + (currentRetailer.area ? ' · '+currentRetailer.area : '');
   document.getElementById('shTags').innerHTML = (currentRetailer.materials||[]).map(m=>`<span class="tag">${escapeHtml(m)}</span>`).join('');
   document.getElementById('rateInput').value = currentRetailer.rate || '';
+  fillItems(); resetForm();
+  const vn = document.getElementById('verifyNote');
+  if(currentRetailer.verified){ vn.className = 'note ok'; vn.textContent = '✓ Your shop is verified — new listings go live straight away.'; }
+  else { vn.className = 'note'; vn.textContent = 'Your shop is waiting for verification. You can add listings now — they appear on the site once the Crazy Build team verifies you.'; }
+  loadListings();
 }
 
 document.getElementById('saveBtn').onclick = async ()=>{
@@ -303,18 +373,135 @@ document.getElementById('saveBtn').onclick = async ()=>{
   const btn = document.getElementById('saveBtn');
   btn.disabled = true; btn.textContent = 'Saving…';
   try{
+    const res = await rpc('retailer_save_rate', { p_phone: creds.phone, p_code: creds.code, p_rate: rate });
+    if(!res.ok) throw new Error('save failed');
     currentRetailer.rate = rate;
-    const { error } = await client.from('kv_store').upsert({
-      key: 'retailer:'+currentRetailer.id,
-      value: currentRetailer,
-      updated_at: new Date().toISOString()
-    });
-    if(error) throw error;
     toast('✓ Rate updated — customers will see this right away.');
   }catch(e){
     toast('⚠ Could not save — check your connection and try again.');
   }
   btn.disabled = false; btn.textContent = 'Save my rate';
+};
+
+/* ================= LISTINGS (Amazon-style) ================= */
+const CATALOG_LIST = [{"id": "sandagg", "name": "Sand & Aggregates", "items": ["Atella Sand", "Tosham Sand", "Dadri Sand", "Jamuna Sand", "Badarpur Sand", "Crusher Dust / M-Sand", "Gitti 10mm", "20mm Grit", "40mm Grit", "60mm Grit", "Filling Earth"]}, {"id": "cementmat", "name": "Cement & Construction Material", "items": ["UltraTech Cement", "Ambuja Cement", "ACC Cement", "JK Lakshmi Cement", "Dalmia Cement", "Birla White Cement", "Jindal Panther", "JSW Neosteel", "Tata Tiscon", "SAIL TMT", "Kamdhenu", "Metro Steel", "Shyam Steel", "Binding Wire", "Ready-made Stirrups and Rings"]}, {"id": "bricks", "name": "Bricks & Blocks", "items": ["Red Clay Bricks (Awwal Number)", "Fly Ash Bricks", "AAC Blocks", "Concrete Solid Blocks"]}, {"id": "chemicals", "name": "Waterproofing & Construction Chemicals", "items": ["Terrace and Basement Waterproofing", "Damp-proof Coatings", "Birla White Wall Putty", "JK Wall Putty"]}, {"id": "scaffolding", "name": "Scaffolding & Shuttering", "items": ["Steel Shuttering Plates", "Telescopic Props", "Scaffolding Pipes", "H-Beams"]}, {"id": "pipes", "name": "Pipes, Plumbing & Conduits", "items": ["CPVC Pipes and Fittings", "UPVC Pipes", "PVC Drainage / Sewer Pipes", "Rigid PVC Conduit Pipes", "Junction Boxes", "Flexible Corrugated Pipes"]}, {"id": "tiles", "name": "Tiles & Flooring", "items": ["Italian Marble", "Granite", "Katni Marble", "Wonder Marble", "Vitrified Tiles (GVT / PGVT)", "Heavy-duty Parking Tiles", "Ceramic Wall Tiles", "Elevation Cladding Tiles", "Polymer Tile Adhesives", "Epoxy and Cementitious Grouts", "Plastic Tile Spacers"]}, {"id": "bathroom", "name": "Bathroom Fittings & Sanitaryware", "items": ["Basin and Wall Mixers", "Diverters", "Pillar Cocks", "Overhead and Rain Showers", "Wall-Hung Commodes", "One-Piece Toilets", "Concealed Flush Tanks", "Countertop Wash Basins", "Health Faucets (Jet Sprays)", "Bottle Traps", "Soap Dishes and Towel Rods", "SS Floor Drains (Jaali with Cockroach Trap)"]}, {"id": "electrical", "name": "Electrical & Lighting", "items": ["FR Copper Wires", "Armored Cables", "Coaxial TV and LAN Cables", "Modular Switches and Plates", "MCBs", "DB Boxes", "Changeovers"]}, {"id": "paints", "name": "Paints & Finishing Materials", "items": ["Luxury and Economy Emulsions", "Exterior Weather-shield Paints", "Distempers", "Primers", "Synthetic Enamel Paints", "Wood Polishes (Melamine / PU)", "Wood Primers", "Paint Rollers and Brushes", "Emery / Sandpaper", "Masking Tapes"]}];
+const UNIT_GUESS = { sandagg:'cft', cementmat:'bag', bricks:'unit', chemicals:'piece', scaffolding:'piece', pipes:'piece', tiles:'sqft', bathroom:'piece', electrical:'piece', paints:'litre' };
+const ITEM_UNIT = {
+  'Jindal Panther':'kg','JSW Neosteel':'kg','Tata Tiscon':'kg','SAIL TMT':'kg','Kamdhenu':'kg','Metro Steel':'kg','Shyam Steel':'kg',
+  'Binding Wire':'kg','Ready-made Stirrups and Rings':'kg',
+  'Polymer Tile Adhesives':'bag','Epoxy and Cementitious Grouts':'bag','Plastic Tile Spacers':'piece',
+  'Birla White Wall Putty':'bag','JK Wall Putty':'bag',
+  'Terrace and Basement Waterproofing':'litre','Damp-proof Coatings':'litre',
+  'FR Copper Wires':'meter','Armored Cables':'meter','Coaxial TV and LAN Cables':'meter',
+  'Paint Rollers and Brushes':'piece','Emery / Sandpaper':'piece','Masking Tapes':'piece',
+  'Fly Ash Bricks':'unit','AAC Blocks':'unit'
+};
+let listingPhoto = null, editingItem = null;
+
+function slug(s){ return String(s).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,''); }
+function fillItems(){
+  const sel = document.getElementById('itemSel');
+  sel.innerHTML = '<option value="">Select an item…</option>' + CATALOG_LIST.map(g =>
+    `<optgroup label="${escapeHtml(g.name)}">${g.items.map(it=>`<option value="${escapeHtml(it)}" data-cat="${g.id}">${escapeHtml(it)}</option>`).join('')}</optgroup>`
+  ).join('');
+}
+document.getElementById('itemSel').addEventListener('change', e=>{
+  const o = e.target.selectedOptions[0];
+  if(o && o.dataset.cat && !editingItem) document.getElementById('unitSel').value = ITEM_UNIT[o.value] || UNIT_GUESS[o.dataset.cat] || 'unit';
+});
+function compressImage(file, maxW, q){
+  return new Promise((res, rej)=>{
+    const fr = new FileReader();
+    fr.onload = ()=>{
+      const img = new Image();
+      img.onload = ()=>{
+        const s = Math.min(1, maxW / img.width);
+        const c = document.createElement('canvas');
+        c.width = Math.round(img.width * s); c.height = Math.round(img.height * s);
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        res(c.toDataURL('image/jpeg', q));
+      };
+      img.onerror = rej; img.src = fr.result;
+    };
+    fr.onerror = rej; fr.readAsDataURL(file);
+  });
+}
+document.getElementById('photoInp').addEventListener('change', async e=>{
+  const f = e.target.files[0]; if(!f) return;
+  try{
+    listingPhoto = await compressImage(f, 720, 0.72);
+    const p = document.getElementById('photoPrev'); p.src = listingPhoto; p.style.display = 'block';
+  }catch(err){ toast('⚠ Could not read that photo — try another one.'); }
+});
+function resetForm(){
+  editingItem = null; listingPhoto = null;
+  document.getElementById('itemSel').value = ''; document.getElementById('itemSel').disabled = false;
+  document.getElementById('priceInp').value = ''; document.getElementById('delivInp').value = '';
+  document.getElementById('stockSel').value = 'in';
+  document.getElementById('photoInp').value = ''; const p = document.getElementById('photoPrev'); p.style.display = 'none'; p.src = '';
+  document.getElementById('formTitle').textContent = 'Sell an item';
+  document.getElementById('publishBtn').textContent = 'Publish listing';
+  document.getElementById('cancelEdit').style.display = 'none';
+}
+document.getElementById('cancelEdit').onclick = resetForm;
+
+async function loadListings(){
+  const box = document.getElementById('myList');
+  try{
+    const res = await rpc('retailer_listings', { p_phone: creds.phone, p_code: creds.code });
+    if(!res.ok) throw new Error('not allowed');
+    const rows = (res.data||[]).slice().sort((a,b)=> (b.updatedAt||0) - (a.updatedAt||0));
+    window.__myListings = rows;
+    if(!rows.length){ box.innerHTML = '<div class="hint">Nothing listed yet.</div>'; return; }
+    box.innerHTML = rows.map((L,i)=>`
+      <div class="lst">
+        ${L.photo ? `<img src="${L.photo}" alt="">` : '<div class="ph"></div>'}
+        <div><b>${escapeHtml(L.item)}</b><span>₹${escapeHtml(String(L.price))}/${escapeHtml(L.unit)} · ${L.stock==='low'?'Low stock':'In stock'}${L.delivery ? ' · '+escapeHtml(L.delivery) : ''}</span></div>
+        <div class="acts"><button data-edit="${i}">Edit</button><button class="del" data-del="${i}">Remove</button></div>
+      </div>`).join('');
+  }catch(e){ box.innerHTML = '<div class="hint">Could not load your listings — check your connection.</div>'; }
+}
+document.getElementById('myList').addEventListener('click', async e=>{
+  const ed = e.target.dataset.edit, dl = e.target.dataset.del;
+  const rows = window.__myListings || [];
+  if(ed !== undefined){
+    const L = rows[ed]; if(!L) return;
+    editingItem = L.item; listingPhoto = L.photo || null;
+    document.getElementById('itemSel').value = L.item; document.getElementById('itemSel').disabled = true;
+    document.getElementById('priceInp').value = L.price; document.getElementById('unitSel').value = L.unit;
+    document.getElementById('stockSel').value = L.stock || 'in'; document.getElementById('delivInp').value = L.delivery || '';
+    const p = document.getElementById('photoPrev'); if(L.photo){ p.src = L.photo; p.style.display = 'block'; } else p.style.display = 'none';
+    document.getElementById('formTitle').textContent = 'Edit listing';
+    document.getElementById('publishBtn').textContent = 'Save changes';
+    document.getElementById('cancelEdit').style.display = 'block';
+    document.getElementById('formTitle').scrollIntoView({behavior:'smooth'});
+  } else if(dl !== undefined){
+    const L = rows[dl]; if(!L || !confirm('Remove ' + L.item + ' from your listings?')) return;
+    try{
+      const res = await rpc('retailer_listing_delete', { p_phone: creds.phone, p_code: creds.code, p_slug: slug(L.item) });
+      if(!res.ok) throw new Error('remove failed');
+      toast('Listing removed.'); loadListings();
+    }catch(err){ toast('⚠ Could not remove — try again.'); }
+  }
+});
+document.getElementById('publishBtn').onclick = async ()=>{
+  const item = document.getElementById('itemSel').value;
+  const price = parseFloat(document.getElementById('priceInp').value);
+  if(!item){ toast('Choose an item first.'); return; }
+  if(!(price > 0)){ toast('Enter your price.'); return; }
+  const btn = document.getElementById('publishBtn'); btn.disabled = true; btn.textContent = 'Saving…';
+  try{
+    const value = {
+      id: currentRetailer.id + ':' + slug(item), retailerId: currentRetailer.id, item, price,
+      unit: document.getElementById('unitSel').value, stock: document.getElementById('stockSel').value,
+      delivery: document.getElementById('delivInp').value.trim(), photo: listingPhoto || null, updatedAt: Date.now()
+    };
+    const res = await rpc('retailer_listing_save', { p_phone: creds.phone, p_code: creds.code, p_slug: slug(item), p_value: value });
+    if(!res.ok) throw new Error(res.error || 'save failed');
+    toast(currentRetailer.verified ? '✓ Listed — buyers can see it now.' : '✓ Saved — it goes live once your shop is verified.');
+    resetForm(); loadListings();
+  }catch(err){ toast('⚠ Could not save — check your connection and try again.'); }
+  btn.disabled = false; btn.textContent = editingItem ? 'Save changes' : 'Publish listing';
 };
 
 document.getElementById('logoutBtn').onclick = ()=>{
