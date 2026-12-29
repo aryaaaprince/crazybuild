@@ -605,7 +605,8 @@ function renderLeads(){
       <div class="card-top"><div><b style="font-size:16px;">${escapeHtml(l.name)}</b> <span class="cat">${escapeHtml(LEAD_STATUS[l.status]||l.status)}</span>
         <div class="task-meta"><span>📞 ${escapeHtml(l.phone)}</span><span>${timeAgo(new Date(l.created_at).getTime())}</span>${l.city?`<span>📍 ${escapeHtml(l.city)}</span>`:''}</div></div>
         <div style="text-align:right;"><b>${fmtINR(l.total)}</b><div class="task-meta" style="justify-content:flex-end;">${l.sqft?Number(l.sqft).toLocaleString('en-IN')+' sqft':''} ${l.tier?'· '+escapeHtml(l.tier):''}</div></div></div>
-      <div class="task-meta" style="margin-top:8px;">${escapeHtml(items)}${escapeHtml(extra)}${d.consult?' · Consult: '+escapeHtml(d.consult):''}</div>
+      ${d.note?`<div style="margin-top:8px;font-size:14px;">“${escapeHtml(d.note)}”</div>`:''}
+      <div class="task-meta" style="margin-top:8px;">${d.source&&d.source!=='builder'?`<span style="color:var(--steel);font-weight:700;">${d.source==='sourcing'?'Direct-from-quarry quote':'Enquiry'}</span> `:''}${escapeHtml(items)}${escapeHtml(extra)}${d.consult?' · Consult: '+escapeHtml(d.consult):''}</div>
       <textarea class="lead-note" rows="2" placeholder="Notes (what they said, next step…)" style="margin-top:10px;">${escapeHtml(l.note||'')}</textarea>
       <div class="card-actions">
         <a class="mini verify" href="tel:${escapeHtml(l.phone)}" style="text-decoration:none;">Call</a>
